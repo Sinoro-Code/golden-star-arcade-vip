@@ -1,0 +1,19 @@
+# Node & Frontend
+node_modules/
+app/dist/
+
+# Rust & Tauri build artifacts
+app/src-tauri/target/
+app/src-tauri/gen/
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig
+
+# Go binaries
+backend/arcade-backend
+
+# OS
+.DS_Store
+Thumbs.db
