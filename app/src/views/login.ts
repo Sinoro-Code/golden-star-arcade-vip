@@ -24,7 +24,7 @@ export function renderLoginView(
 
   root.innerHTML = `
     <main class="login-shell">
-      <section class="login-card" aria-label="18禁電子遊戲場會員登入">
+      <section class="login-card" aria-label="電子遊戲場會員登入">
         <header class="brand-header">
           <div class="brand-mark">
             <div class="brand-emblem" aria-hidden="true">GS</div>
@@ -33,7 +33,6 @@ export function renderLoginView(
               <p class="brand-sub">${mode === "demo" ? "本機離線測試模式（免架伺服器）" : "場內伺服器即時連線模式"}</p>
             </div>
           </div>
-          <span class="age-badge">18+ 限制級</span>
         </header>
 
         <div id="login-error" class="login-error-banner" hidden role="alert"></div>
@@ -41,8 +40,7 @@ export function renderLoginView(
         <form id="login-form" novalidate autocomplete="off">
           <div class="field-group">
             <div class="field-label-row">
-              <label class="field-label" for="account-input">會員帳號（民國年月日＋兩位數編號）</label>
-              <span id="account-count" class="field-counter tabular">0 / 8-9 碼</span>
+              <label class="field-label" for="account-input">會員帳號</label>
             </div>
             <input
               id="account-input"
@@ -55,15 +53,11 @@ export function renderLoginView(
               autocomplete="username"
               required
             />
-            <p id="account-hint" class="field-hint">
-              僅限阿拉伯數字，8 或 9 位數（例：民國 80/10/03 第 01 位為 80100301）
-            </p>
           </div>
 
           <div class="field-group">
             <div class="field-label-row">
-              <label class="field-label" for="password-input">會員密碼（身分證末四碼）</label>
-              <span id="password-count" class="field-counter tabular">0 / 4 碼</span>
+              <label class="field-label" for="password-input">會員密碼</label>
             </div>
             <input
               id="password-input"
@@ -76,19 +70,9 @@ export function renderLoginView(
               autocomplete="current-password"
               required
             />
-            <p id="password-hint" class="field-hint">
-              僅限 4 位阿拉伯數字
-            </p>
           </div>
 
-          <label class="age-check-box">
-            <input id="confirm-18" type="checkbox" checked />
-            <span class="age-check-text">
-              本人聲明已年滿 18 歲，並同意依《電子遊戲場業管理條例》限制級規範使用本會員查詢服務。
-            </span>
-          </label>
-
-          <button id="login-submit" class="btn-primary" type="submit">
+          <button id="login-submit" class="btn-primary" type="submit" style="margin-top:8px;">
             安全驗證並登入
           </button>
         </form>
@@ -145,11 +129,6 @@ export function renderLoginView(
   const form = root.querySelector<HTMLFormElement>("#login-form")!;
   const acctInput = root.querySelector<HTMLInputElement>("#account-input")!;
   const pwdInput = root.querySelector<HTMLInputElement>("#password-input")!;
-  const confirm18 = root.querySelector<HTMLInputElement>("#confirm-18")!;
-  const acctCount = root.querySelector<HTMLElement>("#account-count")!;
-  const pwdCount = root.querySelector<HTMLElement>("#password-count")!;
-  const acctHint = root.querySelector<HTMLElement>("#account-hint")!;
-  const pwdHint = root.querySelector<HTMLElement>("#password-hint")!;
   const errBanner = root.querySelector<HTMLElement>("#login-error")!;
   const submitBtn = root.querySelector<HTMLButtonElement>("#login-submit")!;
 
@@ -173,63 +152,13 @@ export function renderLoginView(
     }
   };
 
-  const refreshValidationUI = () => {
-    const acct = acctInput.value;
-    const pwd = pwdInput.value;
-    acctCount.textContent = `${acct.length} / 8-9 碼`;
-    pwdCount.textContent = `${pwd.length} / 4 碼`;
-
-    if (acct.length === 0) {
-      acctInput.classList.remove("is-error");
-      acctHint.className = "field-hint";
-      acctHint.textContent =
-        "僅限阿拉伯數字，8 或 9 位數（例：民國 80/10/03 第 01 位為 80100301）";
-    } else if (acct.length < 8) {
-      acctInput.classList.remove("is-error");
-      acctHint.className = "field-hint";
-      acctHint.textContent = `請繼續輸入阿拉伯數字（尚需 ${8 - acct.length}～${9 - acct.length} 碼）`;
-    } else {
-      const res = validateAccount(acct);
-      if (res.valid) {
-        acctInput.classList.remove("is-error");
-        acctHint.className = "field-hint ok";
-        acctHint.textContent = `✓ ${res.summary}・符合 18+ 成年資格`;
-      } else {
-        acctInput.classList.add("is-error");
-        acctHint.className = "field-hint err";
-        acctHint.textContent = res.error || "帳號格式無效";
-      }
-    }
-
-    if (pwd.length === 0) {
-      pwdInput.classList.remove("is-error");
-      pwdHint.className = "field-hint";
-      pwdHint.textContent = "僅限 4 位阿拉伯數字";
-    } else if (pwd.length < 4) {
-      pwdInput.classList.remove("is-error");
-      pwdHint.className = "field-hint";
-      pwdHint.textContent = `請輸入身分證末四碼（尚需 ${4 - pwd.length} 碼）`;
-    } else {
-      const pRes = validatePassword(pwd);
-      if (pRes.valid) {
-        pwdInput.classList.remove("is-error");
-        pwdHint.className = "field-hint ok";
-        pwdHint.textContent = "✓ 已輸入 4 位數字密碼";
-      } else {
-        pwdInput.classList.add("is-error");
-        pwdHint.className = "field-hint err";
-        pwdHint.textContent = pRes.error || "密碼格式無效";
-      }
-    }
-  };
-
   acctInput.addEventListener("input", () => {
     const clean = sanitizeNumericInput(acctInput.value, 9);
     if (acctInput.value !== clean) {
       acctInput.value = clean;
     }
+    acctInput.classList.remove("is-error");
     showError(null);
-    refreshValidationUI();
   });
 
   pwdInput.addEventListener("input", () => {
@@ -237,16 +166,17 @@ export function renderLoginView(
     if (pwdInput.value !== clean) {
       pwdInput.value = clean;
     }
+    pwdInput.classList.remove("is-error");
     showError(null);
-    refreshValidationUI();
   });
 
   root.querySelectorAll<HTMLButtonElement>(".demo-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       acctInput.value = sanitizeNumericInput(btn.dataset.acct || "", 9);
       pwdInput.value = sanitizeNumericInput(btn.dataset.pwd || "", 4);
+      acctInput.classList.remove("is-error");
+      pwdInput.classList.remove("is-error");
       showError(null);
-      refreshValidationUI();
       acctInput.focus();
     });
   });
@@ -258,14 +188,9 @@ export function renderLoginView(
     acctInput.value = acct;
     pwdInput.value = pwd;
 
-    if (!confirm18.checked) {
-      showError("請先勾選確認您已年滿 18 歲");
-      return;
-    }
-
     const acctRes = validateAccount(acct);
     if (!acctRes.valid) {
-      refreshValidationUI();
+      acctInput.classList.add("is-error");
       showError(acctRes.error || "帳號格式錯誤");
       acctInput.focus();
       return;
@@ -273,7 +198,7 @@ export function renderLoginView(
 
     const pwdRes = validatePassword(pwd);
     if (!pwdRes.valid) {
-      refreshValidationUI();
+      pwdInput.classList.add("is-error");
       showError(pwdRes.error || "密碼格式錯誤");
       pwdInput.focus();
       return;
