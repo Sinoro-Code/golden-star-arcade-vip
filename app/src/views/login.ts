@@ -29,8 +29,7 @@ export function renderLoginView(
           <div class="brand-mark">
             <div class="brand-emblem" aria-hidden="true">GS</div>
             <div>
-              <h1 class="brand-title">金星殿 VIP 會員端</h1>
-              <p class="brand-sub">${mode === "demo" ? "本機離線測試模式（免架伺服器）" : "場內伺服器即時連線模式"}</p>
+              <h1 class="brand-title">金星殿</h1>
             </div>
           </div>
         </header>
@@ -49,7 +48,7 @@ export function renderLoginView(
               inputmode="numeric"
               pattern="[0-9]*"
               maxlength="9"
-              placeholder="例：80100301"
+              placeholder="帳號"
               autocomplete="username"
               required
             />
@@ -66,7 +65,7 @@ export function renderLoginView(
               inputmode="numeric"
               pattern="[0-9]*"
               maxlength="4"
-              placeholder="••••"
+              placeholder="密碼"
               autocomplete="current-password"
               required
             />
