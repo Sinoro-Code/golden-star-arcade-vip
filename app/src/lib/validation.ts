@@ -26,10 +26,10 @@ export function sanitizeNumericInput(raw: string, maxLen: number): string {
 }
 
 /**
- * Validates ROC birth-date + 2-digit registration serial account format:
- * - Strictly 8 or 9 ASCII digits (e.g. 80100301 -> ROC 80/10/03 #01, 100051202 -> ROC 100/05/12 #02)
- * - Valid Gregorian calendar date including leap years
- * - Serial in 01..99
+ * Development-stage account validator:
+ * - Strictly ASCII digits ('0'-'9')
+ * - Length strictly 8 or 9 digits
+ * - Optionally parses ROC birth-date metadata when valid
  */
 export function validateAccount(
   account: string,
@@ -41,7 +41,7 @@ export function validateAccount(
   if (account.length !== 8 && account.length !== 9) {
     return {
       valid: false,
-      error: "帳號長度必須為 8 或 9 位數（民國年月日＋兩位數編號）",
+      error: "帳號長度必須為 8 或 9 位數",
     };
   }
 
@@ -50,52 +50,48 @@ export function validateAccount(
   const month = Number(account.slice(n - 6, n - 4));
   const day = Number(account.slice(n - 4, n - 2));
   const serial = Number(account.slice(n - 2));
-
-  if (serial < 1 || serial > 99) {
-    return { valid: false, error: "末兩位辦理編號必須為 01 至 99" };
-  }
-
   const gregYear = rocYear + 1911;
-  if (rocYear < 1 || month < 1 || month > 12 || day < 1 || day > 31) {
-    return { valid: false, error: "民國出生年月日無效，請檢查月份與日期" };
-  }
 
-  const dob = new Date(gregYear, month - 1, day);
   if (
-    dob.getFullYear() !== gregYear ||
-    dob.getMonth() !== month - 1 ||
-    dob.getDate() !== day
+    rocYear >= 1 &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= 31 &&
+    serial >= 1 &&
+    serial <= 99
   ) {
-    return { valid: false, error: "該民國日期不存在（請確認大小月或閏年）" };
+    const dob = new Date(gregYear, month - 1, day);
+    if (
+      dob.getFullYear() === gregYear &&
+      dob.getMonth() === month - 1 &&
+      dob.getDate() === day &&
+      dob.getTime() <= now.getTime()
+    ) {
+      let age = now.getFullYear() - gregYear;
+      const mDiff = now.getMonth() + 1 - month;
+      if (mDiff < 0 || (mDiff === 0 && now.getDate() < day)) {
+        age--;
+      }
+      const pad2 = (v: number) => String(v).padStart(2, "0");
+      return {
+        valid: true,
+        rocYear,
+        gregYear,
+        month,
+        day,
+        serial,
+        age,
+        summary: `民國 ${rocYear} 年 ${pad2(month)} 月 ${pad2(day)} 日`,
+      };
+    }
   }
 
-  if (dob.getTime() > now.getTime()) {
-    return { valid: false, error: "出生日期不可晚於今天" };
-  }
-
-  let age = now.getFullYear() - gregYear;
-  const mDiff = now.getMonth() + 1 - month;
-  if (mDiff < 0 || (mDiff === 0 && now.getDate() < day)) {
-    age--;
-  }
-
-  const pad2 = (v: number) => String(v).padStart(2, "0");
-  const summary = `民國 ${rocYear} 年 ${pad2(month)} 月 ${pad2(day)} 日・第 ${pad2(serial)} 位會員（${age} 歲）`;
-
-  return {
-    valid: true,
-    rocYear,
-    gregYear,
-    month,
-    day,
-    serial,
-    age,
-    summary,
-  };
+  return { valid: true };
 }
 
 /**
- * Validates password: strictly 4 ASCII digits (身分證末四碼).
+ * Validates password: strictly 4 ASCII digits.
  */
 export function validatePassword(password: string): {
   valid: boolean;
@@ -105,7 +101,7 @@ export function validatePassword(password: string): {
     return { valid: false, error: "密碼只能輸入阿拉伯數字（0–9）" };
   }
   if (password.length !== 4) {
-    return { valid: false, error: "密碼必須為 4 位數（身分證末四碼）" };
+    return { valid: false, error: "密碼必須為 4 位數" };
   }
   return { valid: true };
 }

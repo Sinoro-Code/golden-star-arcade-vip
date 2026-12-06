@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -514,6 +515,133 @@ func (s *Store) GetMember(account string) (*Member, bool) {
 	}
 	copyM := *m
 	return &copyM, true
+}
+
+var devRandomNames = []string{
+	"林志豪", "陳冠宇", "張雅婷", "王俊傑",
+	"李佩珊", "黃建宏", "劉佳穎", "吳宗憲",
+	"蔡承翰", "楊舒涵", "許家豪", "鄭怡君",
+	"謝明哲", "郭子瑜", "洪偉倫", "周品妍",
+}
+
+var devTiers = []string{"金星黑卡 VIP", "金星鑽石卡", "金星白金卡"}
+
+func maskDisplayName(name string) string {
+	runes := []rune(name)
+	if len(runes) <= 1 {
+		return name
+	}
+	if len(runes) == 2 {
+		return string(runes[0]) + "〇"
+	}
+	return string(runes[0]) + "〇" + string(runes[len(runes)-1])
+}
+
+func (s *Store) DevLogin(account, password string, parsed ParsedAccount) *Member {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	displayName := devRandomNames[rand.IntN(len(devRandomNames))]
+	maskedName := maskDisplayName(displayName)
+	birthROC := parsed.BirthDateROC
+	if birthROC == "" {
+		birthROC = "VIP 會員"
+	}
+
+	existing, ok := s.members[account]
+	if ok {
+		existing.DisplayName = displayName
+		existing.MaskedName = maskedName
+		existing.Verified18 = true
+		existing.BirthDateROC = birthROC
+		existing.PasswordHash = HashPassword(account, password, s.pepper)
+	} else {
+		existing = &Member{
+			Account:      account,
+			DisplayName:  displayName,
+			MaskedName:   maskedName,
+			Tier:         devTiers[rand.IntN(len(devTiers))],
+			CardNo:       fmt.Sprintf("GS-%04d", 1000+rand.IntN(9000)),
+			Points:       8000 + rand.IntN(42000),
+			Verified18:   true,
+			BirthDateROC: birthROC,
+			PasswordHash: HashPassword(account, password, s.pepper),
+		}
+		s.members[account] = existing
+	}
+
+	if len(s.memberPrizes[account]) == 0 {
+		s.memberPrizes[account] = []MemberPrize{
+			{
+				ID:         "pz-1",
+				Account:    account,
+				Source:     "期間限定活動",
+				EventTitle: "【72 小時極速衝榜賽】第 10 週",
+				PrizeName:  "VIP 迎新金星紀念幣禮盒",
+				ValueDesc:  "現場櫃台限量禮品（市價 NT$1,800）",
+				Status:     "unclaimed",
+				EarnedAt:   "2026-12-03 19:00",
+				ExpiresAt:  "2026-12-31 23:59",
+				ClaimCode:  fmt.Sprintf("GS-DEV-%s-101", account[len(account)-4:]),
+			},
+			{
+				ID:         "pz-2",
+				Account:    account,
+				Source:     "假日滿額摸彩",
+				EventTitle: "第 2026-48 期 週末滿額摸彩",
+				PrizeName:  "7-ELEVEN 數位禮券 NT$1,000",
+				ValueDesc:  "面額 NT$1,000 實體／序號兌換",
+				Status:     "unclaimed",
+				EarnedAt:   "2026-12-01 21:05",
+				ExpiresAt:  "2026-12-28 23:59",
+				ClaimCode:  fmt.Sprintf("GS-DEV-%s-102", account[len(account)-4:]),
+			},
+			{
+				ID:         "pz-3",
+				Account:    account,
+				Source:     "特殊排行競賽",
+				EventTitle: "百倍傳奇月度積分榜",
+				PrizeName:  "金星貴賓專屬雙人餐券",
+				ValueDesc:  "合作餐飲雙人套餐兌換券",
+				Status:     "unclaimed",
+				EarnedAt:   "2026-11-28 18:30",
+				ExpiresAt:  "2026-12-30 23:59",
+				ClaimCode:  fmt.Sprintf("GS-DEV-%s-103", account[len(account)-4:]),
+			},
+			{
+				ID:           "pz-4",
+				Account:      account,
+				Source:       "特殊活動",
+				EventTitle:   "金秋滿貫紀念盃",
+				PrizeName:    "VIP 茶點咖啡尊榮招待券 × 2",
+				ValueDesc:    "貴賓休息室飲品餐點無限暢享",
+				Status:       "claimed",
+				EarnedAt:     "2026-11-18 15:20",
+				ClaimedAt:    "2026-11-19 14:10",
+				ClaimCode:    fmt.Sprintf("GS-DEV-%s-098", account[len(account)-4:]),
+				CounterStaff: "林專員（一樓貴賓櫃台）",
+				CounterNote:  "已由現場櫃台核銷發放",
+			},
+			{
+				ID:           "pz-5",
+				Account:      account,
+				Source:       "週末摸彩",
+				EventTitle:   "第 2026-45 期 週末滿額摸彩",
+				PrizeName:    "紀念精品保溫瓶（限定版）",
+				ValueDesc:    "金星殿限量雕刻紀念款",
+				Status:       "claimed",
+				EarnedAt:     "2026-11-10 21:05",
+				ClaimedAt:    "2026-11-11 19:22",
+				ClaimCode:    fmt.Sprintf("GS-DEV-%s-095", account[len(account)-4:]),
+				CounterStaff: "陳主任（VIP 服務中心）",
+				CounterNote:  "本人現場簽收完成",
+			},
+		}
+	}
+
+	s.BumpVersion()
+	copyM := *existing
+	return &copyM
 }
 
 func (s *Store) GetPhotos() []JackpotPhoto {

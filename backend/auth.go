@@ -14,11 +14,11 @@ import (
 )
 
 var (
-	ErrAccountFormat   = errors.New("帳號僅限輸入 8 或 9 位阿拉伯數字（民國年月日＋兩位數編號）")
+	ErrAccountFormat   = errors.New("帳號僅限輸入 8 或 9 位阿拉伯數字")
 	ErrAccountDate     = errors.New("帳號內的民國出生年月日格式無效，請確認後重試")
 	ErrAccountSerial   = errors.New("帳號末兩位編號必須為 01 至 99")
-	ErrPasswordFormat  = errors.New("密碼僅限輸入 4 位阿拉伯數字（身分證末四碼）")
-	ErrInvalidCreds    = errors.New("帳號或密碼錯誤，請確認會員帳號與身分證末四碼")
+	ErrPasswordFormat  = errors.New("密碼僅限輸入 4 位阿拉伯數字")
+	ErrInvalidCreds    = errors.New("帳號或密碼錯誤，請確認會員帳號與密碼")
 	ErrUnauthorized    = errors.New("登入憑證無效或已過期，請重新登入")
 )
 
@@ -57,6 +57,11 @@ func ValidateAccount(account string, now time.Time) (ParsedAccount, error) {
 		return ParsedAccount{}, ErrAccountFormat
 	}
 
+	parsed := ParsedAccount{
+		Raw:          account,
+		BirthDateROC: "VIP 會員",
+	}
+
 	n := len(account)
 	yearStr := account[:n-6]
 	monthStr := account[n-6 : n-4]
@@ -68,42 +73,27 @@ func ValidateAccount(account string, now time.Time) (ParsedAccount, error) {
 	day, _ := strconv.Atoi(dayStr)
 	serial, _ := strconv.Atoi(serialStr)
 
-	if serial < 1 || serial > 99 {
-		return ParsedAccount{}, ErrAccountSerial
-	}
-
 	gregYear := rocYear + 1911
-	if rocYear < 1 || month < 1 || month > 12 || day < 1 || day > 31 {
-		return ParsedAccount{}, ErrAccountDate
-	}
-
-	// Verify exact calendar date (catches e.g. Feb 30, non-leap Feb 29, Apr 31)
 	taipei := time.FixedZone("CST", 8*3600)
-	dob := time.Date(gregYear, time.Month(month), day, 0, 0, 0, 0, taipei)
-	if dob.Year() != gregYear || int(dob.Month()) != month || dob.Day() != day {
-		return ParsedAccount{}, ErrAccountDate
+	if serial >= 1 && serial <= 99 && rocYear >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= 31 {
+		dob := time.Date(gregYear, time.Month(month), day, 0, 0, 0, 0, taipei)
+		nowTaipei := now.In(taipei)
+		if dob.Year() == gregYear && int(dob.Month()) == month && dob.Day() == day && !dob.After(nowTaipei) {
+			age := nowTaipei.Year() - gregYear
+			if nowTaipei.Month() < time.Month(month) || (nowTaipei.Month() == time.Month(month) && nowTaipei.Day() < day) {
+				age--
+			}
+			parsed.ROCYear = rocYear
+			parsed.GregYear = gregYear
+			parsed.Month = month
+			parsed.Day = day
+			parsed.Serial = serial
+			parsed.Age = age
+			parsed.BirthDateROC = fmt.Sprintf("民國 %d 年 %02d 月 %02d 日", rocYear, month, day)
+		}
 	}
 
-	nowTaipei := now.In(taipei)
-	if dob.After(nowTaipei) {
-		return ParsedAccount{}, ErrAccountDate
-	}
-
-	age := nowTaipei.Year() - gregYear
-	if nowTaipei.Month() < time.Month(month) || (nowTaipei.Month() == time.Month(month) && nowTaipei.Day() < day) {
-		age--
-	}
-
-	return ParsedAccount{
-		Raw:          account,
-		ROCYear:      rocYear,
-		GregYear:     gregYear,
-		Month:        month,
-		Day:          day,
-		Serial:       serial,
-		Age:          age,
-		BirthDateROC: fmt.Sprintf("民國 %d 年 %02d 月 %02d 日", rocYear, month, day),
-	}, nil
+	return parsed, nil
 }
 
 // ValidatePassword checks that password is strictly 4 ASCII digits (身分證末四碼).

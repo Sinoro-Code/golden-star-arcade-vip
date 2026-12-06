@@ -20,18 +20,19 @@ func TestValidateAccountRules(t *testing.T) {
 		wantROC int
 		wantSer int
 	}{
+		{"valid arbitrary 8 digits (dev)", "12345678", nil, 0, 0},
 		{"valid 8-digit adult", "80100301", nil, 80, 1},
 		{"valid 8-digit older adult", "75061802", nil, 75, 2},
 		{"valid 8-digit ROC 97", "97120205", nil, 97, 5},
 		{"valid 8-digit ROC 97 Dec 3", "97120301", nil, 97, 1},
 		{"valid 9-digit ROC 100", "100051201", nil, 100, 1},
 		{"valid leap year Feb 29 (ROC 81 = 1992)", "81022901", nil, 81, 1},
-		{"invalid non-leap Feb 29 (ROC 82 = 1993)", "82022901", ErrAccountDate, 0, 0},
+		{"non-leap Feb 29 allowed in dev (no ROC parse)", "82022901", nil, 0, 0},
 		{"too short 7 digits", "8010031", ErrAccountFormat, 0, 0},
 		{"too long 10 digits", "1001003011", ErrAccountFormat, 0, 0},
 		{"non-digit letter", "8010030A", ErrAccountFormat, 0, 0},
-		{"serial 00 invalid", "80100300", ErrAccountSerial, 0, 0},
-		{"invalid month 13", "80130301", ErrAccountDate, 0, 0},
+		{"serial 00 allowed in dev", "80100300", nil, 0, 0},
+		{"month 13 allowed in dev", "80130301", nil, 0, 0},
 	}
 
 	for _, tc := range tests {
@@ -70,21 +71,21 @@ func TestLoginBootstrapETagAndClaimFlow(t *testing.T) {
 	}
 	handler := buildRouter(srv)
 
-	// 1. Reject unregistered account with 401 (no longer blocked at 403 for age)
+	// 1. Reject invalid 7-digit account format with 400
 	body, _ := json.Marshal(map[string]any{
-		"account":  "100051201",
-		"password": "1234",
+		"account":  "1234567",
+		"password": "0000",
 	})
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(body)))
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("unregistered account login status = %d, want 401", rec.Code)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("7-digit account login status = %d, want 400", rec.Code)
 	}
 
-	// 2. Valid member login
+	// 2. Arbitrary 8-digit account + 4-digit password login in dev stage
 	body, _ = json.Marshal(map[string]any{
-		"account":  "80100301",
-		"password": "4827",
+		"account":  "12345678",
+		"password": "0000",
 	})
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(body)))
@@ -123,7 +124,7 @@ func TestLoginBootstrapETagAndClaimFlow(t *testing.T) {
 	}
 
 	// 5. Claim prize invalidates ETag cleanly
-	reqClaim := httptest.NewRequest(http.MethodPost, "/api/v1/me/prizes/pz-801/claim", nil)
+	reqClaim := httptest.NewRequest(http.MethodPost, "/api/v1/me/prizes/pz-1/claim", nil)
 	reqClaim.Header.Set("Authorization", "Bearer "+loginResp.Token)
 	recClaim := httptest.NewRecorder()
 	handler.ServeHTTP(recClaim, reqClaim)
