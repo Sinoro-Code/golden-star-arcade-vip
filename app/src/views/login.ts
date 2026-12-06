@@ -29,7 +29,7 @@ export function renderLoginView(
         <form id="login-form" novalidate autocomplete="off">
           <div class="field-group">
             <div class="field-label-row">
-              <label class="field-label" for="account-input">會員帳號</label>
+              <span class="field-label" aria-hidden="true">&nbsp;</span>
             </div>
             <input
               id="account-input"
@@ -40,6 +40,7 @@ export function renderLoginView(
               pattern="[0-9]*"
               maxlength="9"
               placeholder="帳號"
+              aria-label="帳號"
               autocomplete="off"
               required
             />
@@ -47,7 +48,7 @@ export function renderLoginView(
 
           <div class="field-group">
             <div class="field-label-row">
-              <label class="field-label" for="password-input">會員密碼</label>
+              <span class="field-label" aria-hidden="true">&nbsp;</span>
             </div>
             <input
               id="password-input"
@@ -58,6 +59,7 @@ export function renderLoginView(
               pattern="[0-9]*"
               maxlength="4"
               placeholder="密碼"
+              aria-label="密碼"
               autocomplete="off"
               required
             />
@@ -80,7 +82,11 @@ export function renderLoginView(
           <button type="button" class="numpad-key tabular" data-digit="7">7</button>
           <button type="button" class="numpad-key tabular" data-digit="8">8</button>
           <button type="button" class="numpad-key tabular" data-digit="9">9</button>
-          <div class="numpad-spacer" aria-hidden="true"></div>
+          <button type="button" class="numpad-key numpad-key-del" data-action="close" aria-label="收起鍵盤">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
           <button type="button" class="numpad-key tabular" data-digit="0">0</button>
           <button type="button" class="numpad-key numpad-key-del" data-action="backspace" aria-label="刪除">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -219,6 +225,11 @@ export function renderLoginView(
     if (digit !== undefined) {
       stopBackspaceRepeat();
       insertDigit(digit);
+      return;
+    }
+
+    if (btn.dataset.action === "close") {
+      closeKeypad(true);
       return;
     }
 

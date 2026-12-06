@@ -252,10 +252,6 @@ button {
   color: var(--text);
 }
 
-.numpad-spacer {
-  pointer-events: none;
-}
-
 .field-hint {
   margin: 6px 0 0;
   font-size: 12px;
