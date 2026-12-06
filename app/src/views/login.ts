@@ -1,11 +1,4 @@
 import {
-  getConnectionMode,
-  getServerUrl,
-  setConnectionConfig,
-  type ConnectionMode,
-} from "../lib/api";
-import { esc } from "../lib/format";
-import {
   sanitizeNumericInput,
   validateAccount,
   validatePassword,
@@ -19,9 +12,6 @@ export function renderLoginView(
   root: HTMLElement,
   callbacks: LoginViewCallbacks
 ): void {
-  const mode = getConnectionMode();
-  const savedUrl = getServerUrl();
-
   root.innerHTML = `
     <main class="login-shell">
       <section class="login-card" aria-label="電子遊戲場會員登入">
@@ -93,34 +83,6 @@ export function renderLoginView(
             </button>
           </div>
         </div>
-
-        <details class="demo-strip" style="margin-top:14px;">
-          <summary style="cursor:pointer;font-size:12px;color:var(--text-secondary);user-select:none;">
-            連線設定：目前為「${mode === "demo" ? "本機離線測試" : "正式伺服器"}」
-          </summary>
-          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
-            <div class="seg-tabs" style="width:100%;">
-              <button type="button" id="mode-demo-btn" class="seg-btn ${mode === "demo" ? "active" : ""}" style="flex:1;">
-                本機離線測試
-              </button>
-              <button type="button" id="mode-server-btn" class="seg-btn ${mode === "server" ? "active" : ""}" style="flex:1;">
-                連線正式伺服器
-              </button>
-            </div>
-            <div id="server-url-box" ${mode === "demo" ? "hidden" : ""} style="display:flex;flex-direction:column;gap:6px;">
-              <input
-                id="server-url-input"
-                type="url"
-                value="${esc(savedUrl)}"
-                placeholder="例如：https://vip.yourdomain.com 或 http://192.168.1.50:8787"
-                style="height:38px;padding:0 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border-strong);font-size:12.5px;"
-              />
-              <button type="button" id="save-server-btn" class="icon-btn" style="justify-content:center;">
-                儲存伺服器網址
-              </button>
-            </div>
-          </div>
-        </details>
       </section>
     </main>
   `;
@@ -130,16 +92,6 @@ export function renderLoginView(
   const pwdInput = root.querySelector<HTMLInputElement>("#password-input")!;
   const errBanner = root.querySelector<HTMLElement>("#login-error")!;
   const submitBtn = root.querySelector<HTMLButtonElement>("#login-submit")!;
-
-  const switchMode = (next: ConnectionMode) => {
-    const urlInput = root.querySelector<HTMLInputElement>("#server-url-input");
-    setConnectionConfig(next, urlInput ? urlInput.value : savedUrl);
-    renderLoginView(root, callbacks);
-  };
-
-  root.querySelector("#mode-demo-btn")?.addEventListener("click", () => switchMode("demo"));
-  root.querySelector("#mode-server-btn")?.addEventListener("click", () => switchMode("server"));
-  root.querySelector("#save-server-btn")?.addEventListener("click", () => switchMode("server"));
 
   const showError = (msg: string | null) => {
     if (!msg) {
