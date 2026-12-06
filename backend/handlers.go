@@ -88,9 +88,8 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Account    string `json:"account"`
-		Password   string `json:"password"`
-		Confirmed18 bool  `json:"confirmed18"`
+		Account  string `json:"account"`
+		Password string `json:"password"`
 	}
 	dec := json.NewDecoder(io.LimitReader(r.Body, 4096))
 	if err := dec.Decode(&req); err != nil {
@@ -98,20 +97,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !req.Confirmed18 {
-		s.writeError(w, r, http.StatusForbidden, "AGE_DECLARATION_REQUIRED", "請先勾選確認您已年滿 18 歲")
-		return
-	}
-
 	parsed, err := ValidateAccount(req.Account, time.Now())
 	if err != nil {
-		code := "ACCOUNT_INVALID"
-		status := http.StatusBadRequest
-		if err == ErrUnderAge {
-			code = "UNDER_AGE_18"
-			status = http.StatusForbidden
-		}
-		s.writeError(w, r, status, code, err.Error())
+		s.writeError(w, r, http.StatusBadRequest, "ACCOUNT_INVALID", err.Error())
 		return
 	}
 

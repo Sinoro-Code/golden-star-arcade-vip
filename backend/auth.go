@@ -17,7 +17,6 @@ var (
 	ErrAccountFormat   = errors.New("帳號僅限輸入 8 或 9 位阿拉伯數字（民國年月日＋兩位數編號）")
 	ErrAccountDate     = errors.New("帳號內的民國出生年月日格式無效，請確認後重試")
 	ErrAccountSerial   = errors.New("帳號末兩位編號必須為 01 至 99")
-	ErrUnderAge        = errors.New("未滿 18 歲，依規定限制級電子遊戲場僅限成年會員登入")
 	ErrPasswordFormat  = errors.New("密碼僅限輸入 4 位阿拉伯數字（身分證末四碼）")
 	ErrInvalidCreds    = errors.New("帳號或密碼錯誤，請確認會員帳號與身分證末四碼")
 	ErrUnauthorized    = errors.New("登入憑證無效或已過期，請重新登入")
@@ -53,7 +52,6 @@ func isASCIIDigits(s string) bool {
 // - Length strictly 8 or 9 digits: [ROC Year (2 or 3 digits)][MM (2)][DD (2)][Serial (2)]
 // - Valid Gregorian calendar date (including leap years)
 // - Serial in 01..99
-// - Age >= 18 on `now` in Asia/Taipei (UTC+8)
 func ValidateAccount(account string, now time.Time) (ParsedAccount, error) {
 	if !isASCIIDigits(account) || (len(account) != 8 && len(account) != 9) {
 		return ParsedAccount{}, ErrAccountFormat
@@ -94,10 +92,6 @@ func ValidateAccount(account string, now time.Time) (ParsedAccount, error) {
 	age := nowTaipei.Year() - gregYear
 	if nowTaipei.Month() < time.Month(month) || (nowTaipei.Month() == time.Month(month) && nowTaipei.Day() < day) {
 		age--
-	}
-
-	if age < 18 {
-		return ParsedAccount{}, ErrUnderAge
 	}
 
 	return ParsedAccount{

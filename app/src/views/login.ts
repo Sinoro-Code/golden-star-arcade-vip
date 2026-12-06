@@ -5,7 +5,7 @@ import {
 } from "../lib/validation";
 
 export interface LoginViewCallbacks {
-  onSubmit: (account: string, password: string, confirmed18: boolean) => Promise<void>;
+  onSubmit: (account: string, password: string) => Promise<void>;
 }
 
 export function renderLoginView(
@@ -65,24 +65,6 @@ export function renderLoginView(
             安全驗證並登入
           </button>
         </form>
-
-        <div class="demo-strip">
-          <p class="demo-strip-title">快速測試帳號（點擊自動填入）：</p>
-          <div class="demo-pills">
-            <button type="button" class="demo-pill tabular" data-acct="80100301" data-pwd="4827">
-              80100301 / 4827（黑金VIP）
-            </button>
-            <button type="button" class="demo-pill tabular" data-acct="75061802" data-pwd="9104">
-              75061802 / 9104（鑽石VIP）
-            </button>
-            <button type="button" class="demo-pill tabular" data-acct="92031501" data-pwd="3319">
-              92031501 / 3319（星級會員）
-            </button>
-            <button type="button" class="demo-pill danger-test tabular" data-acct="100051201" data-pwd="1234">
-              100051201（未滿18歲攔截）
-            </button>
-          </div>
-        </div>
       </section>
     </main>
   `;
@@ -121,17 +103,6 @@ export function renderLoginView(
     showError(null);
   });
 
-  root.querySelectorAll<HTMLButtonElement>(".demo-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      acctInput.value = sanitizeNumericInput(btn.dataset.acct || "", 9);
-      pwdInput.value = sanitizeNumericInput(btn.dataset.pwd || "", 4);
-      acctInput.classList.remove("is-error");
-      pwdInput.classList.remove("is-error");
-      showError(null);
-      acctInput.focus();
-    });
-  });
-
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const acct = sanitizeNumericInput(acctInput.value, 9);
@@ -160,7 +131,7 @@ export function renderLoginView(
     showError(null);
 
     try {
-      await callbacks.onSubmit(acct, pwd, true);
+      await callbacks.onSubmit(acct, pwd);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "登入失敗，請稍後再試";
       showError(msg);

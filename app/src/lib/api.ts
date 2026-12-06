@@ -105,17 +105,16 @@ export interface LoginResponse {
 
 export async function loginApi(
   account: string,
-  password: string,
-  confirmed18: boolean
+  password: string
 ): Promise<LoginResponse> {
   if (getConnectionMode() === "demo") {
-    return demoLogin(account, password, confirmed18);
+    return demoLogin(account, password);
   }
 
   const res = await fetch(`${getApiBase()}/api/v1/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ account, password, confirmed18 }),
+    body: JSON.stringify({ account, password }),
   });
 
   const data = await res.json().catch(() => ({}));

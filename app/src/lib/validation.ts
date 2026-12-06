@@ -1,7 +1,6 @@
 export interface AccountValidationResult {
   valid: boolean;
   error?: string;
-  underAge?: boolean;
   rocYear?: number;
   gregYear?: number;
   month?: number;
@@ -31,7 +30,6 @@ export function sanitizeNumericInput(raw: string, maxLen: number): string {
  * - Strictly 8 or 9 ASCII digits (e.g. 80100301 -> ROC 80/10/03 #01, 100051202 -> ROC 100/05/12 #02)
  * - Valid Gregorian calendar date including leap years
  * - Serial in 01..99
- * - Verified >= 18 years old as of `now`
  */
 export function validateAccount(
   account: string,
@@ -83,21 +81,6 @@ export function validateAccount(
 
   const pad2 = (v: number) => String(v).padStart(2, "0");
   const summary = `民國 ${rocYear} 年 ${pad2(month)} 月 ${pad2(day)} 日・第 ${pad2(serial)} 位會員（${age} 歲）`;
-
-  if (age < 18) {
-    return {
-      valid: false,
-      underAge: true,
-      rocYear,
-      gregYear,
-      month,
-      day,
-      serial,
-      age,
-      summary,
-      error: `偵測年齡為 ${age} 歲（未滿 18 歲），限制級電子遊戲場禁止登入`,
-    };
-  }
 
   return {
     valid: true,

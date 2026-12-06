@@ -77,12 +77,8 @@ function fmtDate(d: Date): string {
 
 export function demoLogin(
   account: string,
-  password: string,
-  confirmed18: boolean
+  password: string
 ): { token: string; member: Member } {
-  if (!confirmed18) {
-    throw new Error("請先勾選確認您已年滿 18 歲");
-  }
   const acctCheck = validateAccount(account);
   if (!acctCheck.valid) {
     throw new Error(acctCheck.error || "帳號格式無效");

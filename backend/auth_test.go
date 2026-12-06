@@ -22,9 +22,9 @@ func TestValidateAccountRules(t *testing.T) {
 	}{
 		{"valid 8-digit adult", "80100301", nil, 80, 1},
 		{"valid 8-digit older adult", "75061802", nil, 75, 2},
-		{"valid 8-digit turning 18 today", "97120205", nil, 97, 5},
-		{"under 18 by 1 day", "97120301", ErrUnderAge, 0, 0},
-		{"valid 9-digit under 18 (ROC 100)", "100051201", ErrUnderAge, 0, 0},
+		{"valid 8-digit ROC 97", "97120205", nil, 97, 5},
+		{"valid 8-digit ROC 97 Dec 3", "97120301", nil, 97, 1},
+		{"valid 9-digit ROC 100", "100051201", nil, 100, 1},
 		{"valid leap year Feb 29 (ROC 81 = 1992)", "81022901", nil, 81, 1},
 		{"invalid non-leap Feb 29 (ROC 82 = 1993)", "82022901", ErrAccountDate, 0, 0},
 		{"too short 7 digits", "8010031", ErrAccountFormat, 0, 0},
@@ -70,23 +70,21 @@ func TestLoginBootstrapETagAndClaimFlow(t *testing.T) {
 	}
 	handler := buildRouter(srv)
 
-	// 1. Reject underage login
+	// 1. Reject unregistered account with 401 (no longer blocked at 403 for age)
 	body, _ := json.Marshal(map[string]any{
-		"account":     "100051201",
-		"password":    "1234",
-		"confirmed18": true,
+		"account":  "100051201",
+		"password": "1234",
 	})
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(body)))
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("underage login status = %d, want 403", rec.Code)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unregistered account login status = %d, want 401", rec.Code)
 	}
 
-	// 2. Valid adult login
+	// 2. Valid member login
 	body, _ = json.Marshal(map[string]any{
-		"account":     "80100301",
-		"password":    "4827",
-		"confirmed18": true,
+		"account":  "80100301",
+		"password": "4827",
 	})
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(body)))

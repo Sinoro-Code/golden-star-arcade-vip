@@ -35,7 +35,7 @@ fn days_in_month(year: u16, month: u8) -> u8 {
 /// - ASCII digits only ('0'..='9')
 /// - Length strictly 8 or 9
 /// - Valid Gregorian date + serial 01..=99
-/// - Age >= 18 against provided reference (ref_year, ref_month, ref_day)
+/// - Birth date is not later than reference (ref_year, ref_month, ref_day)
 pub fn check_roc_account(account: &str, ref_year: u16, ref_month: u8, ref_day: u8) -> RocAccountCheck {
     let invalid = |msg: &str| RocAccountCheck {
         valid: false,
@@ -67,21 +67,8 @@ pub fn check_roc_account(account: &str, ref_year: u16, ref_month: u8, ref_day: u
         return invalid("民國出生年月日無效");
     }
 
-    let mut age = ref_year as i32 - greg_year as i32;
-    if ref_month < month || (ref_month == month && ref_day < day) {
-        age -= 1;
-    }
-
-    if age < 18 {
-        return RocAccountCheck {
-            valid: false,
-            roc_year,
-            greg_year,
-            month,
-            day,
-            serial,
-            error: Some("未滿 18 歲，依規定限制級電子遊戲場禁止登入".to_string()),
-        };
+    if (greg_year, month, day) > (ref_year, ref_month, ref_day) {
+        return invalid("出生日期不可晚於今天");
     }
 
     RocAccountCheck {
@@ -104,17 +91,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn validates_roc_accounts_and_age_gate() {
+    fn validates_roc_accounts() {
         let ok = check_roc_account("80100301", 2026, 12, 2);
         assert!(ok.valid);
         assert_eq!(ok.roc_year, 80);
         assert_eq!(ok.greg_year, 1991);
         assert_eq!(ok.serial, 1);
 
-        let underage = check_roc_account("100051201", 2026, 12, 2);
-        assert!(!underage.valid);
-        assert!(underage.error.unwrap().contains("18"));
+        let young_member = check_roc_account("100051201", 2026, 12, 2);
+        assert!(young_member.valid);
+        assert_eq!(young_member.roc_year, 100);
+        assert_eq!(young_member.greg_year, 2011);
+        assert_eq!(young_member.serial, 1);
 
+        assert!(!check_roc_account("120051201", 2026, 12, 2).valid);
         assert!(!check_roc_account("82022901", 2026, 12, 2).valid);
         assert!(check_roc_account("81022901", 2026, 12, 2).valid);
         assert!(!check_roc_account("80100300", 2026, 12, 2).valid);

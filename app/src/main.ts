@@ -240,8 +240,8 @@ function render(): void {
   if (!state.token) {
     stopCountdownTimer();
     renderLoginView(root, {
-      onSubmit: async (account, password, confirmed18) => {
-        const res = await loginApi(account, password, confirmed18);
+      onSubmit: async (account, password) => {
+        const res = await loginApi(account, password);
         saveToken(res.token);
         state.token = res.token;
         await refreshBootstrap();
