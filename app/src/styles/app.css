@@ -81,6 +81,12 @@ button {
   background: radial-gradient(circle at 50% 0%, #17150f 0%, #08090c 58%);
 }
 
+.login-shell.keypad-open {
+  align-items: flex-start;
+  padding-top: calc(28px + var(--safe-top));
+  padding-bottom: calc(284px + var(--safe-bottom));
+}
+
 .login-card {
   width: 100%;
   max-width: 420px;
@@ -191,63 +197,63 @@ button {
   border-color: var(--danger);
 }
 
-.pin-visible-wrap {
-  position: relative;
+.numpad-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: #0e1015;
+  border-top: 1px solid var(--border-strong);
+  padding: 10px 10px calc(12px + var(--safe-bottom));
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.pin-visible-input {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: transparent;
-}
-
-.pin-visible-input::selection {
-  background: rgba(212, 168, 83, 0.28);
-  color: transparent;
-}
-
-.pin-visible-input::-ms-reveal,
-.pin-visible-input::-ms-clear {
+.numpad-dock[hidden] {
   display: none;
 }
 
-.pin-visible-display {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  font-size: 18px;
-  letter-spacing: 0.14em;
+.numpad-grid {
+  max-width: 420px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.numpad-key {
+  height: 54px;
+  border-radius: 10px;
+  background: #191c24;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--text);
+  font-size: 23px;
+  font-weight: 500;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.06s ease, transform 0.06s ease;
+}
+
+.numpad-key:active {
+  background: #272c38;
+  transform: scale(0.97);
+}
+
+.numpad-key-del {
+  background: #14171f;
+  color: var(--text-secondary);
+}
+
+.numpad-key-del:active {
+  background: #272c38;
+  color: var(--text);
+}
+
+.numpad-spacer {
   pointer-events: none;
-  overflow: hidden;
-  white-space: pre;
-}
-
-.pin-placeholder {
-  color: var(--text-muted);
-}
-
-.pin-caret {
-  display: inline-block;
-  width: 2px;
-  height: 20px;
-  background: var(--gold);
-  margin-left: -1px;
-  margin-right: 1px;
-  animation: pin-blink 1s step-end infinite;
-}
-
-@keyframes pin-blink {
-  0%,
-  50% {
-    opacity: 1;
-  }
-  50.01%,
-  100% {
-    opacity: 0;
-  }
 }
 
 .field-hint {

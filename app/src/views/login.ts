@@ -31,21 +31,18 @@ export function renderLoginView(
             <div class="field-label-row">
               <label class="field-label" for="account-input">會員帳號</label>
             </div>
-            <div class="pin-visible-wrap">
-              <input
-                id="account-input"
-                class="field-input tabular pin-visible-input"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="9"
-                enterkeyhint="next"
-                placeholder=""
-                autocomplete="off"
-                required
-              />
-              <div id="account-display" class="pin-visible-display tabular" aria-hidden="true"><span class="pin-placeholder">帳號</span></div>
-            </div>
+            <input
+              id="account-input"
+              class="field-input tabular"
+              type="text"
+              inputmode="none"
+              virtualkeyboardpolicy="manual"
+              pattern="[0-9]*"
+              maxlength="9"
+              placeholder="帳號"
+              autocomplete="off"
+              required
+            />
           </div>
 
           <div class="field-group">
@@ -56,12 +53,12 @@ export function renderLoginView(
               id="password-input"
               class="field-input tabular"
               type="password"
-              inputmode="numeric"
+              inputmode="none"
+              virtualkeyboardpolicy="manual"
               pattern="[0-9]*"
               maxlength="4"
-              enterkeyhint="done"
               placeholder="密碼"
-              autocomplete="current-password"
+              autocomplete="off"
               required
             />
           </div>
@@ -71,15 +68,67 @@ export function renderLoginView(
           </button>
         </form>
       </section>
+
+      <div id="numpad-dock" class="numpad-dock" hidden role="group" aria-label="數字鍵盤">
+        <div class="numpad-grid">
+          <button type="button" class="numpad-key tabular" data-digit="1">1</button>
+          <button type="button" class="numpad-key tabular" data-digit="2">2</button>
+          <button type="button" class="numpad-key tabular" data-digit="3">3</button>
+          <button type="button" class="numpad-key tabular" data-digit="4">4</button>
+          <button type="button" class="numpad-key tabular" data-digit="5">5</button>
+          <button type="button" class="numpad-key tabular" data-digit="6">6</button>
+          <button type="button" class="numpad-key tabular" data-digit="7">7</button>
+          <button type="button" class="numpad-key tabular" data-digit="8">8</button>
+          <button type="button" class="numpad-key tabular" data-digit="9">9</button>
+          <div class="numpad-spacer" aria-hidden="true"></div>
+          <button type="button" class="numpad-key tabular" data-digit="0">0</button>
+          <button type="button" class="numpad-key numpad-key-del" data-action="backspace" aria-label="刪除">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/>
+              <line x1="18" y1="9" x2="12" y2="15"/>
+              <line x1="12" y1="9" x2="18" y2="15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
     </main>
   `;
 
+  const loginShell = root.querySelector<HTMLElement>(".login-shell")!;
   const form = root.querySelector<HTMLFormElement>("#login-form")!;
   const acctInput = root.querySelector<HTMLInputElement>("#account-input")!;
-  const acctDisplay = root.querySelector<HTMLElement>("#account-display")!;
   const pwdInput = root.querySelector<HTMLInputElement>("#password-input")!;
   const errBanner = root.querySelector<HTMLElement>("#login-error")!;
   const submitBtn = root.querySelector<HTMLButtonElement>("#login-submit")!;
+  const numpadDock = root.querySelector<HTMLElement>("#numpad-dock")!;
+
+  let activeInput: HTMLInputElement | null = null;
+  let repeatDelayTimer: number | null = null;
+  let repeatIntervalTimer: number | null = null;
+
+  const stopBackspaceRepeat = () => {
+    if (repeatDelayTimer !== null) {
+      window.clearTimeout(repeatDelayTimer);
+      repeatDelayTimer = null;
+    }
+    if (repeatIntervalTimer !== null) {
+      window.clearInterval(repeatIntervalTimer);
+      repeatIntervalTimer = null;
+    }
+  };
+
+  const openKeypad = (target: HTMLInputElement) => {
+    activeInput = target;
+    numpadDock.hidden = false;
+    loginShell.classList.add("keypad-open");
+  };
+
+  const closeKeypad = () => {
+    stopBackspaceRepeat();
+    activeInput = null;
+    numpadDock.hidden = true;
+    loginShell.classList.remove("keypad-open");
+  };
 
   const showError = (msg: string | null) => {
     if (!msg) {
@@ -91,40 +140,54 @@ export function renderLoginView(
     }
   };
 
-  const syncAccountDisplay = () => {
-    const val = acctInput.value;
-    const focused = document.activeElement === acctInput;
-
-    if (val.length === 0) {
-      const ph = document.createElement("span");
-      ph.className = "pin-placeholder";
-      ph.textContent = "帳號";
-      if (focused) {
-        const caret = document.createElement("span");
-        caret.className = "pin-caret";
-        acctDisplay.replaceChildren(caret, ph);
-      } else {
-        acctDisplay.replaceChildren(ph);
-      }
+  const insertDigit = (digit: string) => {
+    const target = activeInput;
+    if (!target) return;
+    const maxLen = target === acctInput ? 9 : 4;
+    const start = target.selectionStart ?? target.value.length;
+    const end = target.selectionEnd ?? start;
+    if (start === end && target.value.length >= maxLen) {
       return;
     }
-
-    if (!focused) {
-      acctDisplay.replaceChildren(document.createTextNode(val));
-      return;
-    }
-
-    const pos = acctInput.selectionStart ?? val.length;
-    const before = val.slice(0, pos);
-    const after = val.slice(pos);
-    const caret = document.createElement("span");
-    caret.className = "pin-caret";
-    const nodes: Node[] = [];
-    if (before) nodes.push(document.createTextNode(before));
-    nodes.push(caret);
-    if (after) nodes.push(document.createTextNode(after));
-    acctDisplay.replaceChildren(...nodes);
+    const next = (
+      target.value.slice(0, start) +
+      digit +
+      target.value.slice(end)
+    ).slice(0, maxLen);
+    target.value = next;
+    const nextPos = Math.min(start + 1, next.length);
+    target.setSelectionRange(nextPos, nextPos);
+    target.classList.remove("is-error");
+    showError(null);
   };
+
+  const deleteBackward = () => {
+    const target = activeInput;
+    if (!target || target.value.length === 0) return;
+    const start = target.selectionStart ?? target.value.length;
+    const end = target.selectionEnd ?? start;
+    let next: string;
+    let pos: number;
+    if (start !== end) {
+      next = target.value.slice(0, start) + target.value.slice(end);
+      pos = start;
+    } else if (start > 0) {
+      next = target.value.slice(0, start - 1) + target.value.slice(start);
+      pos = start - 1;
+    } else {
+      return;
+    }
+    target.value = next;
+    target.setSelectionRange(pos, pos);
+    target.classList.remove("is-error");
+    showError(null);
+  };
+
+  for (const input of [acctInput, pwdInput]) {
+    input.addEventListener("focus", () => openKeypad(input));
+    input.addEventListener("pointerdown", () => openKeypad(input));
+    input.addEventListener("blur", stopBackspaceRepeat);
+  }
 
   acctInput.addEventListener("input", () => {
     const clean = sanitizeNumericInput(acctInput.value, 9);
@@ -133,12 +196,7 @@ export function renderLoginView(
     }
     acctInput.classList.remove("is-error");
     showError(null);
-    syncAccountDisplay();
   });
-
-  for (const ev of ["focus", "blur", "click", "keyup", "select"] as const) {
-    acctInput.addEventListener(ev, syncAccountDisplay);
-  }
 
   pwdInput.addEventListener("input", () => {
     const clean = sanitizeNumericInput(pwdInput.value, 4);
@@ -149,13 +207,49 @@ export function renderLoginView(
     showError(null);
   });
 
+  numpadDock.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".numpad-key");
+    if (!btn) return;
+
+    const digit = btn.dataset.digit;
+    if (digit !== undefined) {
+      stopBackspaceRepeat();
+      insertDigit(digit);
+      return;
+    }
+
+    if (btn.dataset.action === "backspace") {
+      stopBackspaceRepeat();
+      deleteBackward();
+      repeatDelayTimer = window.setTimeout(() => {
+        repeatIntervalTimer = window.setInterval(deleteBackward, 75);
+      }, 380);
+    }
+  });
+
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"] as const) {
+    numpadDock.addEventListener(ev, stopBackspaceRepeat);
+  }
+
+  loginShell.addEventListener("pointerdown", (e) => {
+    const target = e.target as Node;
+    if (
+      target !== acctInput &&
+      target !== pwdInput &&
+      !numpadDock.contains(target)
+    ) {
+      closeKeypad();
+    }
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    stopBackspaceRepeat();
     const acct = sanitizeNumericInput(acctInput.value, 9);
     const pwd = sanitizeNumericInput(pwdInput.value, 4);
     acctInput.value = acct;
     pwdInput.value = pwd;
-    syncAccountDisplay();
 
     const acctRes = validateAccount(acct);
     if (!acctRes.valid) {
@@ -173,6 +267,7 @@ export function renderLoginView(
       return;
     }
 
+    closeKeypad();
     submitBtn.disabled = true;
     submitBtn.textContent = "驗證中…";
     showError(null);
