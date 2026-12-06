@@ -69,7 +69,7 @@ export function renderLoginView(
         </form>
       </section>
 
-      <div id="numpad-dock" class="numpad-dock" hidden role="group" aria-label="數字鍵盤">
+      <div id="numpad-dock" class="numpad-dock" aria-hidden="true" role="group" aria-label="數字鍵盤">
         <div class="numpad-grid">
           <button type="button" class="numpad-key tabular" data-digit="1">1</button>
           <button type="button" class="numpad-key tabular" data-digit="2">2</button>
@@ -119,15 +119,18 @@ export function renderLoginView(
 
   const openKeypad = (target: HTMLInputElement) => {
     activeInput = target;
-    numpadDock.hidden = false;
-    loginShell.classList.add("keypad-open");
+    numpadDock.classList.add("is-open");
+    numpadDock.setAttribute("aria-hidden", "false");
   };
 
-  const closeKeypad = () => {
+  const closeKeypad = (shouldBlur = true) => {
     stopBackspaceRepeat();
+    if (shouldBlur) {
+      activeInput?.blur();
+    }
     activeInput = null;
-    numpadDock.hidden = true;
-    loginShell.classList.remove("keypad-open");
+    numpadDock.classList.remove("is-open");
+    numpadDock.setAttribute("aria-hidden", "true");
   };
 
   const showError = (msg: string | null) => {
@@ -237,9 +240,11 @@ export function renderLoginView(
     if (
       target !== acctInput &&
       target !== pwdInput &&
+      target !== submitBtn &&
+      !submitBtn.contains(target) &&
       !numpadDock.contains(target)
     ) {
-      closeKeypad();
+      closeKeypad(true);
     }
   });
 
@@ -255,6 +260,7 @@ export function renderLoginView(
     if (!acctRes.valid) {
       acctInput.classList.add("is-error");
       showError(acctRes.error || "帳號格式錯誤");
+      openKeypad(acctInput);
       acctInput.focus();
       return;
     }
@@ -263,11 +269,12 @@ export function renderLoginView(
     if (!pwdRes.valid) {
       pwdInput.classList.add("is-error");
       showError(pwdRes.error || "密碼格式錯誤");
+      openKeypad(pwdInput);
       pwdInput.focus();
       return;
     }
 
-    closeKeypad();
+    closeKeypad(false);
     submitBtn.disabled = true;
     submitBtn.textContent = "驗證中…";
     showError(null);
